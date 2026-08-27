@@ -10,7 +10,7 @@ const loader = document.querySelector("#loader");
 const loaderBar = document.querySelector("#loader-bar");
 const loaderValue = document.querySelector("#loader-value");
 const assetUrls = [
-  "/assets/v2/hero.webp", "/assets/v2/kova-master.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp",
+  "/assets/v2/hero-background-v2.webp", "/assets/v2/kova-master.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp",
   "/assets/v2/grip.webp", "/assets/v2/thermal.webp", "/assets/v2/hand.webp",
   "/assets/v2/pear.webp", "/assets/v2/stage.webp", "/assets/v2/crown.webp",
   "/assets/v2/final.webp"
@@ -42,12 +42,112 @@ Promise.race([assetLoad, timeout]).then(startExperience);
 
 function startExperience() {
   initControls();
+  initSpatialInteractions();
   initMotion();
   requestAnimationFrame(() => {
     loader?.classList.add("is-done");
     document.body.classList.add("is-ready");
     setTimeout(() => loader?.setAttribute("aria-hidden", "true"), 1000);
   });
+}
+
+function initSpatialInteractions() {
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (reducedMotion || !finePointer) return;
+  const cursor = document.createElement("div");
+  cursor.className = "pointer-cursor";
+  cursor.innerHTML = "<span></span>";
+  document.body.append(cursor);
+  const cursorText = cursor.querySelector("span");
+  const scenes = {
+    hero: document.querySelector(".hero-scene"),
+    reveal: document.querySelector(".webgl-wrap"),
+    testimonials: document.querySelector(".testimonials-stage")
+  };
+  const interactiveScenes = [...document.querySelectorAll("[data-scene]")];
+  const state = { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, nx: 0, ny: 0, scene: null, down: false, drag: null, dragX: 0, dragY: 0, startX: 0, startY: 0, galleryX: 0, galleryStart: 0 };
+  const setScene = (scene, event) => {
+    state.scene = scene;
+    if (!scene || !event) { state.nx = 0; state.ny = 0; return; }
+    const rect = scene.getBoundingClientRect();
+    state.nx = gsap.utils.clamp(-1, 1, ((event.clientX - rect.left) / rect.width) * 2 - 1);
+    state.ny = gsap.utils.clamp(-1, 1, ((event.clientY - rect.top) / rect.height) * 2 - 1);
+  };
+  const activateCard = (card) => {
+    document.querySelectorAll(".gallery-card").forEach((item) => item.classList.toggle("is-active", item === card));
+    document.querySelectorAll(".gallery-card").forEach((item) => item.classList.toggle("is-muted", item !== card));
+  };
+  document.addEventListener("pointermove", (event) => {
+    state.x = event.clientX; state.y = event.clientY;
+    const scene = event.target.closest?.("[data-scene]") || (event.target.closest?.(".webgl-wrap") ? scenes.reveal : null);
+    setScene(scene, event);
+    const card = event.target.closest?.(".gallery-card");
+    if (card) activateCard(card);
+    if (state.down && state.drag) {
+      const dx = event.clientX - state.startX; const dy = event.clientY - state.startY;
+      if (state.drag === "gallery") gsap.set(".gallery-drag", { x: state.galleryStart + dx });
+      else { state.dragX = gsap.utils.clamp(-1, 1, dx / 120); state.dragY = gsap.utils.clamp(-1, 1, dy / 120); }
+    }
+  }, { passive: true });
+  document.addEventListener("pointerover", (event) => {
+    const interactive = event.target.closest?.("[data-cursor],.gallery-card");
+    if (!interactive) return;
+    cursor.classList.add("is-hover");
+    const label = interactive.dataset.cursor || "explore";
+    cursor.classList.toggle("is-drag", label === "drag" || label === "explore");
+    cursorText.textContent = label.toUpperCase();
+  }, { passive: true });
+  document.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget?.closest?.("[data-cursor],.gallery-card")) cursor.classList.remove("is-hover", "is-drag");
+    if (!event.relatedTarget?.closest?.("[data-scene],.webgl-wrap")) setScene(null);
+  }, { passive: true });
+  document.addEventListener("pointerdown", (event) => {
+    const gallery = event.target.closest?.(".gallery-rail");
+    const draggable = event.target.closest?.(".hero-product,.reveal-product-shell");
+    if (!gallery && !draggable) return;
+    state.down = true; state.startX = event.clientX; state.startY = event.clientY;
+    state.drag = gallery ? "gallery" : draggable.classList.contains("hero-product") ? "hero" : "reveal";
+    state.galleryStart = Number(gsap.getProperty(".gallery-drag", "x")) || 0;
+    event.target.setPointerCapture?.(event.pointerId); cursor.classList.add("is-down");
+  });
+  const release = () => {
+    if (!state.down) return;
+    state.down = false; cursor.classList.remove("is-down");
+    if (state.drag === "gallery") {
+      const max = Math.max(0, document.querySelector(".gallery-drag").scrollWidth - innerWidth + innerWidth * .08);
+      gsap.to(".gallery-drag", { x: gsap.utils.clamp(-max, 0, Number(gsap.getProperty(".gallery-drag", "x")) || 0), duration: .7, ease: "power3.out" });
+    } else { gsap.to(state, { dragX: 0, dragY: 0, duration: .75, ease: "elastic.out(1,.55)" }); }
+    state.drag = null;
+  };
+  document.addEventListener("pointerup", release, { passive: true });
+  document.addEventListener("pointercancel", release, { passive: true });
+  document.addEventListener("keydown", (event) => {
+    const card = document.activeElement?.closest?.(".gallery-card");
+    if (!card || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const cards = [...document.querySelectorAll(".gallery-card")];
+    const next = cards[gsap.utils.clamp(0, cards.length - 1, cards.indexOf(card) + (event.key === "ArrowRight" ? 1 : -1))];
+    next.focus(); activateCard(next); next.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  });
+  const tick = () => {
+    state.sx += (state.x - state.sx) * .16; state.sy += (state.y - state.sy) * .16;
+    gsap.set(cursor, { x: state.sx, y: state.sy });
+    cursor.classList.toggle("is-active", Boolean(state.scene));
+    scenes.hero?.style.setProperty("--hero-x", String(state.scene === scenes.hero ? state.nx + state.dragX : 0));
+    scenes.hero?.style.setProperty("--hero-y", String(state.scene === scenes.hero ? state.ny + state.dragY : 0));
+    scenes.reveal?.style.setProperty("--reveal-x", String(state.scene === scenes.reveal ? state.nx + state.dragX : 0));
+    scenes.reveal?.style.setProperty("--reveal-y", String(state.scene === scenes.reveal ? state.ny + state.dragY : 0));
+    scenes.testimonials?.style.setProperty("--testimonial-x", String(state.scene === scenes.testimonials ? state.nx : 0));
+    scenes.testimonials?.style.setProperty("--testimonial-y", String(state.scene === scenes.testimonials ? state.ny : 0));
+    interactiveScenes.forEach((scene) => {
+      const active = scene === state.scene;
+      scene.style.setProperty("--pointer-x", String(active ? (state.nx + 1) * 50 : 50));
+      scene.style.setProperty("--pointer-y", String(active ? (state.ny + 1) * 50 : 50));
+      scene.classList.toggle("is-pointer-active", active);
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 function initControls() {
@@ -104,13 +204,13 @@ function initMotion() {
     }
   });
   heroScroll
-    .to(".hero-media", { scale: desktop.matches ? 1.34 : 1.2, yPercent: desktop.matches ? -8 : -4, ease: "none" }, 0)
+    .to(".hero-depth--back", { scale: desktop.matches ? 1.08 : 1.04, yPercent: desktop.matches ? -3 : -2, ease: "none" }, 0)
     .to(".hero-vignette", { opacity: .55, ease: "none" }, 0)
-    .to(".hero h1", { xPercent: desktop.matches ? -64 : -26, yPercent: -24, scale: .82, opacity: .28, ease: "none" }, .06)
+    .to(".hero h1", { xPercent: desktop.matches ? -54 : -26, yPercent: -24, opacity: .28, ease: "none" }, .06)
     .to(".hero-tagline", { y: -54, opacity: 0, ease: "none" }, .1)
     .to(".hero-copy", { xPercent: desktop.matches ? 52 : 24, y: -28, opacity: 0, ease: "none" }, .18)
-    .to(".hero-card", { xPercent: -26, yPercent: 42, rotation: -3, scale: .82, opacity: 0, ease: "none" }, .22)
-    .to(".preview-card", { xPercent: 42, yPercent: 58, scale: .75, opacity: 0, ease: "none" }, .24)
+    .to(".hero-card", { xPercent: -26, yPercent: 42, rotation: -3, opacity: 0, ease: "none" }, .22)
+    .to(".preview-card", { xPercent: 42, yPercent: 58, opacity: 0, ease: "none" }, .24)
     .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25)
     .fromTo(".hero-scroll-lens", { opacity: 0, scale: .18, rotation: -18 }, { opacity: 1, scale: desktop.matches ? 1.4 : 1.1, rotation: 24, ease: "none" }, .3)
     .to(".hero-scroll-lens", { scale: desktop.matches ? 2.2 : 1.75, rotation: 76, opacity: .82, ease: "none" }, .56)
@@ -133,7 +233,8 @@ function initMotion() {
     });
 
     const rail = document.querySelector(".gallery-rail");
-    const maxX = () => Math.max(0, rail.scrollWidth - innerWidth + innerWidth * .08);
+    const dragRail = document.querySelector(".gallery-drag");
+    const maxX = () => Math.max(0, dragRail.scrollWidth - innerWidth + innerWidth * .08);
     gsap.to(rail, { x: () => -maxX(), ease: "none", scrollTrigger: { trigger: "#gallery", start: "top top", end: "bottom bottom", scrub: .8, invalidateOnRefresh: true, onUpdate: ({ progress }) => {
       document.querySelector("#gallery-count").textContent = String(Math.min(7, Math.floor(progress * 7) + 1)).padStart(2, "0");
     }}});
