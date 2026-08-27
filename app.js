@@ -43,6 +43,7 @@ Promise.race([assetLoad, timeout]).then(startExperience);
 function startExperience() {
   initControls();
   initSpatialInteractions();
+  initMaterialLab();
   initHeroThree();
   initMotion();
   requestAnimationFrame(() => {
@@ -50,6 +51,12 @@ function startExperience() {
     document.body.classList.add("is-ready");
     setTimeout(() => loader?.setAttribute("aria-hidden", "true"), 1000);
   });
+}
+
+function initMaterialLab() {
+  const note = document.querySelector(".material-note");
+  document.querySelectorAll(".material-node").forEach((node) => node.addEventListener("click", () => { document.querySelectorAll(".material-node").forEach((item) => item.classList.remove("is-active")); node.classList.add("is-active"); if (note) note.textContent = node.dataset.material; }));
+  document.querySelector("[data-calibrate]")?.addEventListener("click", () => { const readout=document.querySelector(".calibration-readout"); if (!readout) return; readout.textContent="TABLE STATUS / 98.4% STABLE — KOVA RECOMMENDS COFFEE"; gsap.fromTo(readout,{opacity:0,y:8},{opacity:1,y:0,duration:.5}); });
 }
 
 async function initHeroThree() {
