@@ -43,12 +43,33 @@ Promise.race([assetLoad, timeout]).then(startExperience);
 function startExperience() {
   initControls();
   initSpatialInteractions();
+  initHeroThree();
   initMotion();
   requestAnimationFrame(() => {
     loader?.classList.add("is-done");
     document.body.classList.add("is-ready");
     setTimeout(() => loader?.setAttribute("aria-hidden", "true"), 1000);
   });
+}
+
+async function initHeroThree() {
+  const canvas = document.querySelector("#hero-canvas");
+  if (!canvas || reducedMotion || innerWidth < 768) return;
+  try {
+    const [THREE, { OBJLoader }] = await Promise.all([import("three"), import("three/examples/jsm/loaders/OBJLoader.js")]);
+    const model = await new Promise((resolve, reject) => new OBJLoader().load("/assets/models/kova-base.obj", resolve, undefined, reject));
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:"high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 100); camera.position.set(0,4.6,5.8);
+    const group = new THREE.Group(), box = new THREE.Box3().setFromObject(model), size = new THREE.Vector3(), center = new THREE.Vector3(); box.getSize(size); box.getCenter(center); model.position.sub(center); model.scale.setScalar(3.3 / Math.max(size.x,size.z));
+    model.traverse((child) => { if (child.isMesh) child.material = new THREE.MeshStandardMaterial({color:0x704326,roughness:.88}); }); group.add(model);
+    const disk = new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.07,64),new THREE.MeshStandardMaterial({color:0xffefd8,roughness:.78})); disk.position.y=.28;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.28,.055,16,72),new THREE.MeshStandardMaterial({color:0xdc5000,metalness:.72,roughness:.3})); ring.rotation.x=Math.PI/2; ring.position.y=.34; group.add(disk,ring); scene.add(group);
+    scene.add(new THREE.HemisphereLight(0xffe1ba,0x172017,2)); const key=new THREE.DirectionalLight(0xffbb76,3.4); key.position.set(-3,6,5); scene.add(key); const fill=new THREE.PointLight(0xff6a18,5,10); fill.position.set(4,2,1); scene.add(fill);
+    const resize=()=>{const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}; resize(); addEventListener("resize",resize,{passive:true});
+    document.documentElement.classList.add("hero-webgl-ready");
+    const frame=()=>{const hero=document.querySelector(".hero-scene");const x=Number(hero?.style.getPropertyValue("--hero-x"))||0,y=Number(hero?.style.getPropertyValue("--hero-y"))||0;group.rotation.x+=(.08+y*.12-group.rotation.x)*.07;group.rotation.y+=(x*.24-group.rotation.y)*.07;renderer.render(scene,camera);requestAnimationFrame(frame);}; frame();
+  } catch {}
 }
 
 function initSpatialInteractions() {
@@ -173,6 +194,8 @@ function initControls() {
     event.preventDefault();
     scrollTo({ top: scrollY + innerHeight * .52, behavior: "smooth" });
   });
+  const destinations = { "#hero": 0, "#features": () => document.querySelector("#lift")?.offsetTop || 0, "#comparison": () => document.querySelector("#comparison")?.offsetTop || 0, "#studio": () => document.querySelector("#studio")?.offsetTop || 0 };
+  document.querySelectorAll("a[href='#hero'],a[href='#features'],a[href='#comparison'],a[href='#studio']").forEach((link) => link.addEventListener("click", (event) => { event.preventDefault(); const value=destinations[link.getAttribute("href")]; scrollTo({top:typeof value === "function" ? value() : value,behavior:reducedMotion ? "auto" : "smooth"}); setTimeout(()=>ScrollTrigger.refresh(),550); }));
 
   const observed = [...document.querySelectorAll("main section[id]")];
   const nav = [...document.querySelectorAll(".desktop-nav a")];
@@ -247,7 +270,7 @@ function initMotion() {
       quotes.forEach((quote, i) => quote.classList.toggle("is-active", i === active));
       dots.forEach((dot, i) => dot.classList.toggle("is-active", i === active));
     }});
-    gsap.to(".testimonials-stage>img", { rotation: 18, scale: 1.1, ease: "none", scrollTrigger: { trigger: "#testimonials", start: "top top", end: "bottom bottom", scrub: 1 } });
+    gsap.to(".testimonial-product", { rotation: 8, ease: "none", scrollTrigger: { trigger: "#testimonials", start: "top top", end: "bottom bottom", scrub: 1 } });
     gsap.from(".model-grid article", { y: 80, opacity: 0, stagger: .12, scrollTrigger: { trigger: ".model-grid", start: "top 80%" } });
     gsap.fromTo(".finale-mask", { clipPath: "circle(150% at 26% 61%)" }, { clipPath: "circle(0% at 26% 61%)", ease: "none", scrollTrigger: { trigger: "#studio", start: "top top", end: "bottom bottom", scrub: .8 } });
     gsap.from(".finale-copy>*", { opacity: 0, y: 35, stagger: .1, scrollTrigger: { trigger: "#studio", start: "top 35%", end: "bottom bottom", scrub: .7 } });
