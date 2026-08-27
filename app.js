@@ -242,9 +242,8 @@ function initMotion() {
     .to(".hero-card", { xPercent: -26, yPercent: 42, rotation: -3, opacity: 0, ease: "none" }, .22)
     .to(".preview-card", { xPercent: 42, yPercent: 58, opacity: 0, ease: "none" }, .24)
     .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25)
-    .fromTo(".hero-scroll-lens", { opacity: 0, scale: .18, rotation: -18 }, { opacity: 1, scale: desktop.matches ? 1.4 : 1.1, rotation: 24, ease: "none" }, .3)
-    .to(".hero-scroll-lens", { scale: desktop.matches ? 2.2 : 1.75, rotation: 76, opacity: .82, ease: "none" }, .56)
-    .to(".hero-scroll-wash", { clipPath: "circle(150% at 52% 57%)", ease: "none" }, .69);
+    .to(".hero-depth--product", { scale: desktop.matches ? 1.05 : 1.02, yPercent: -3, ease: "none" }, .18)
+    .to(".hero-vignette", { opacity: .82, ease: "none" }, .62);
   if (desktop.matches) {
     const revealTl = gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top top", end: "bottom bottom", scrub: .8 } });
     revealTl.fromTo(".webgl-wrap", { scale: .5, rotation: -8 }, { scale: 1.08, rotation: 7, ease: "none" }, 0)
