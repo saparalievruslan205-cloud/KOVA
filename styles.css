@@ -89,3 +89,12 @@ h2{font-size:clamp(48px,5vw,72px);line-height:.92;text-transform:uppercase}
   .gallery-card img{transition:none}
   .design-dialog::backdrop{backdrop-filter:none}
 }
+
+@keyframes mobileHeroMedia{to{transform:scale(1.08) translateY(-3%)}}
+@keyframes mobileHeroContent{to{opacity:0;transform:translateY(-18px)}}
+@media (max-width:767px) and (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:scroll()){
+    .hero-media{animation:mobileHeroMedia linear both;animation-timeline:scroll(root block);animation-range:0 65svh;transform-origin:center}
+    .hero-copy,.hero-card,.preview-card,.hero-notes,.scroll-cue{animation:mobileHeroContent linear both;animation-timeline:scroll(root block);animation-range:12svh 65svh}
+  }
+}
