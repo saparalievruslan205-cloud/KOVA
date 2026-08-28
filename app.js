@@ -233,23 +233,23 @@ function initMotion() {
       .to(".hero-vignette", { opacity: .52, ease: "none" }, 0)
       .to(".hero h1", { y: -10, rotation: -.8, ease: "none" }, 0);
 
-    gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top 82%", once: true } })
+    gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top 82%", toggleActions: "play none none reverse" } })
       .fromTo(".webgl-wrap", { scale: .94, rotation: 4, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .72, ease: "power3.out" })
       .from([".reveal-left", ".reveal-right"], { opacity: 0, y: 18, stagger: .12, duration: .42 }, "-=.42")
       .from(".tech-label", { opacity: 0, y: 10, stagger: .12, duration: .35 }, "-=.22");
 
-    gsap.timeline({ scrollTrigger: { trigger: "#lift", start: "top 78%", once: true } })
+    gsap.timeline({ scrollTrigger: { trigger: "#lift", start: "top 78%", toggleActions: "play none none reverse" } })
       .from(".lift .feature-copy", { opacity: 0, y: 22, duration: .5 })
       .fromTo(".lift .feature-media", { y: 14 }, { y: -7, duration: .72, ease: "power2.out" }, 0)
       .from([".lift .measure-line", ".lift .feature-equation"], { opacity: 0, scaleX: .35, transformOrigin: "left", stagger: .1, duration: .38 }, "-=.36");
 
-    gsap.timeline({ scrollTrigger: { trigger: "#grip", start: "top 78%", once: true } })
+    gsap.timeline({ scrollTrigger: { trigger: "#grip", start: "top 78%", toggleActions: "play none none reverse" } })
       .from(".grip .feature-copy", { opacity: 0, y: 22, duration: .5 })
       .from(".grip .material-chips span", { opacity: 0, y: 10, stagger: .15, duration: .34 }, "-=.2")
       .to(".grip .material-chips span", { backgroundColor: "rgba(220,80,0,.34)", borderColor: "rgba(255,237,215,.7)", stagger: .24, duration: .28 }, "-=.55");
 
     const thermalIndicator = document.querySelector(".thermal .feature-equation b");
-    gsap.timeline({ scrollTrigger: { trigger: "#thermal", start: "top 78%", once: true } })
+    gsap.timeline({ scrollTrigger: { trigger: "#thermal", start: "top 78%", toggleActions: "play none none reverse" } })
       .from(".thermal .feature-copy", { opacity: 0, y: 22, duration: .5 })
       .fromTo(".thermal .heat-rings i", { scale: .28, opacity: 0 }, { scale: 1, opacity: .8, stagger: .13, duration: .65, ease: "power2.out" }, "-=.2")
       .from(".thermal .feature-equation", { opacity: 0, y: 10, duration: .35 }, "-=.35")
@@ -261,14 +261,14 @@ function initMotion() {
     gsap.utils.toArray(".gallery-card").forEach((card) => {
       const image = card.querySelector("img");
       const caption = card.querySelector("figcaption");
-      gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%", once: true } })
+      gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%", toggleActions: "play none none reverse" } })
         .from(card, { opacity: 0, y: 20, duration: .45 })
         .from(image, { scale: 1.06, duration: .65, ease: "power2.out" }, 0)
         .from(caption, { opacity: 0, y: 10, duration: .32 }, "-=.28");
     });
-    gsap.from(".testimonials-stage > :not(.quotes):not(.quote-dots)", { opacity: 0, y: 16, stagger: .07, duration: .45, scrollTrigger: { trigger: "#testimonials", start: "top 82%", once: true } });
-    gsap.from(".model-grid article", { opacity: 0, y: 22, stagger: .1, duration: .42, scrollTrigger: { trigger: ".model-grid", start: "top 88%", once: true } });
-    gsap.from(".finale-copy > *", { opacity: 0, y: 18, stagger: .08, duration: .42, scrollTrigger: { trigger: "#studio", start: "top 78%", once: true } });
+    gsap.from(".testimonials-stage > :not(.quotes):not(.quote-dots)", { opacity: 0, y: 16, stagger: .07, duration: .45, scrollTrigger: { trigger: "#testimonials", start: "top 82%", toggleActions: "play none none reverse" } });
+    gsap.from(".model-grid article", { opacity: 0, y: 22, stagger: .1, duration: .42, scrollTrigger: { trigger: ".model-grid", start: "top 88%", toggleActions: "play none none reverse" } });
+    gsap.from(".finale-copy > *", { opacity: 0, y: 18, stagger: .08, duration: .42, scrollTrigger: { trigger: "#studio", start: "top 78%", toggleActions: "play none none reverse" } });
   });
   document.fonts.ready.then(() => ScrollTrigger.refresh());
   addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
