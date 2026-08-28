@@ -111,21 +111,6 @@ function initMotion() {
       .to(".preview-card", { xPercent: 42, yPercent: 58, scale: .75, opacity: 0, ease: "none" }, .24)
       .to(".hero-notes", { opacity: 0, y: -18, ease: "none" }, .2)
       .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25);
-  } else {
-    const mobileHeroElements = [".hero-media", ".hero-copy", ".hero-card", ".preview-card", ".hero-notes", ".scroll-cue"];
-    let mobileHeroFrame;
-    const updateMobileHero = () => {
-      const progress = Math.min(1, Math.max(0, scrollY / (innerHeight * .62)));
-      gsap.set(".hero-media", { scale: 1 + progress * .08, yPercent: progress * -3 });
-      gsap.set(mobileHeroElements.slice(1), { y: progress * -18, opacity: 1 - progress });
-    };
-    const requestMobileHeroUpdate = () => {
-      cancelAnimationFrame(mobileHeroFrame);
-      mobileHeroFrame = requestAnimationFrame(updateMobileHero);
-    };
-    addEventListener("scroll", requestMobileHeroUpdate, { passive: true });
-    addEventListener("resize", requestMobileHeroUpdate, { passive: true });
-    updateMobileHero();
   }
   if (desktop.matches) {
     const revealTl = gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top top", end: "bottom bottom", scrub: .8 } });
