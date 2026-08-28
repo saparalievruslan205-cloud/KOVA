@@ -111,6 +111,18 @@ function initMotion() {
       .to(".preview-card", { xPercent: 42, yPercent: 58, scale: .75, opacity: 0, ease: "none" }, .24)
       .to(".hero-notes", { opacity: 0, y: -18, ease: "none" }, .2)
       .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25);
+
+    const desktopHeroElements = [".hero-media", ".hero-vignette", ".hero-tagline", ".hero-notes", ".hero-copy", ".hero-card", ".preview-card", ".scroll-cue"];
+    let restoreHeroTimer;
+    const restoreHeroAtTop = () => {
+      if (scrollY > 2) return;
+      clearTimeout(restoreHeroTimer);
+      restoreHeroTimer = setTimeout(() => {
+        if (scrollY <= 2) gsap.set(desktopHeroElements, { clearProps: "transform,opacity" });
+      }, 0);
+    };
+    addEventListener("scroll", restoreHeroAtTop, { passive: true });
+    addEventListener("scrollend", restoreHeroAtTop, { passive: true });
   }
   if (desktop.matches) {
     const revealTl = gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top top", end: "bottom bottom", scrub: .8 } });
