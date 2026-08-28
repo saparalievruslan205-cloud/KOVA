@@ -6,18 +6,22 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const compactViewport = matchMedia("(max-width: 767px)").matches;
 const loader = document.querySelector("#loader");
 const loaderBar = document.querySelector("#loader-bar");
 const loaderValue = document.querySelector("#loader-value");
-const assetUrls = [
+const desktopAssetUrls = [
   "/assets/v2/hero.webp", "/assets/v2/kova-master.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp",
   "/assets/v2/grip.webp", "/assets/v2/thermal.webp", "/assets/v2/hand.webp",
   "/assets/v2/pear.webp", "/assets/v2/stage.webp", "/assets/v2/crown.webp",
   "/assets/v2/final.webp"
 ];
+const assetUrls = compactViewport
+  ? ["/assets/v2/hero.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp"]
+  : desktopAssetUrls;
 
 let loaded = 0;
-const total = assetUrls.length + 1;
+const total = assetUrls.length + (compactViewport ? 0 : 1);
 const updateProgress = () => {
   const value = Math.round((loaded / total) * 100);
   loaderBar.style.width = `${value}%`;
@@ -36,7 +40,7 @@ const loadModel = async () => {
   finish();
 };
 
-const assetLoad = Promise.all([...assetUrls.map(loadImage), loadModel()]);
+const assetLoad = Promise.all([...assetUrls.map(loadImage), ...(compactViewport ? [] : [loadModel()])]);
 const timeout = new Promise((resolve) => setTimeout(resolve, 7000));
 Promise.race([assetLoad, timeout]).then(startExperience);
 
@@ -46,7 +50,7 @@ function startExperience() {
   requestAnimationFrame(() => {
     loader?.classList.add("is-done");
     document.body.classList.add("is-ready");
-    setTimeout(() => loader?.setAttribute("aria-hidden", "true"), 1000);
+    setTimeout(() => loader?.setAttribute("aria-hidden", "true"), 550);
   });
 }
 
@@ -90,34 +94,42 @@ function initMotion() {
     return;
   }
   gsap.timeline({ defaults: { ease: "power3.out" } })
-    .from(".hero h1", { yPercent: -40, opacity: 0, duration: 1 })
-    .from([".hero-tagline", ".hero-copy", ".hero-card", ".preview-card", ".scroll-cue"], { y: 24, opacity: 0, stagger: .08, duration: .7 }, "-=.55");
+    .from(".hero h1", { yPercent: -18, opacity: 0, duration: .7 })
+    .from([".hero-tagline", ".hero-notes", ".hero-copy", ".hero-card", ".preview-card", ".scroll-cue"], { y: 16, opacity: 0, stagger: .05, duration: .45 }, "-=.45");
   const desktop = matchMedia("(min-width: 768px)");
-  const heroScroll = gsap.timeline({
-    scrollTrigger: {
-      trigger: ".hero",
-      start: "top top",
-      end: desktop.matches ? "+=175%" : "+=115%",
-      pin: true,
-      scrub: desktop.matches ? 1 : .7,
-      anticipatePin: 1
-    }
-  });
-  heroScroll
-    .to(".hero-media", { scale: desktop.matches ? 1.34 : 1.2, yPercent: desktop.matches ? -8 : -4, ease: "none" }, 0)
-    .to(".hero-vignette", { opacity: .55, ease: "none" }, 0)
-    .to(".hero h1", { xPercent: desktop.matches ? -64 : -26, yPercent: -24, scale: .82, opacity: .28, ease: "none" }, .06)
-    .to(".hero-tagline", { y: -54, opacity: 0, ease: "none" }, .1)
-    .to(".hero-copy", { xPercent: desktop.matches ? 52 : 24, y: -28, opacity: 0, ease: "none" }, .18)
-    .to(".hero-card", { xPercent: -26, yPercent: 42, rotation: -3, scale: .82, opacity: 0, ease: "none" }, .22)
-    .to(".preview-card", { xPercent: 42, yPercent: 58, scale: .75, opacity: 0, ease: "none" }, .24)
-    .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25)
-    .fromTo(".hero-scroll-lens", { opacity: 0, scale: .18, rotation: -18 }, { opacity: 1, scale: desktop.matches ? 1.4 : 1.1, rotation: 24, ease: "none" }, .3)
-    .to(".hero-scroll-lens", { scale: desktop.matches ? 2.2 : 1.75, rotation: 76, opacity: .82, ease: "none" }, .56)
-    .to(".hero-scroll-wash", { clipPath: "circle(150% at 52% 57%)", ease: "none" }, .69);
+  if (desktop.matches) {
+    const heroScroll = gsap.timeline({
+      scrollTrigger: { trigger: ".hero", start: "top top", end: "+=125%", pin: true, scrub: 1, anticipatePin: 1 }
+    });
+    heroScroll
+      .to(".hero-media", { scale: 1.34, yPercent: -8, ease: "none" }, 0)
+      .to(".hero-vignette", { opacity: .55, ease: "none" }, 0)
+      .to(".hero h1", { opacity: 0, ease: "none" }, .22)
+      .to(".hero-tagline", { y: -54, opacity: 0, ease: "none" }, .1)
+      .to(".hero-copy", { xPercent: 52, y: -28, opacity: 0, ease: "none" }, .18)
+      .to(".hero-card", { xPercent: -26, yPercent: 42, rotation: -3, scale: .82, opacity: 0, ease: "none" }, .22)
+      .to(".preview-card", { xPercent: 42, yPercent: 58, scale: .75, opacity: 0, ease: "none" }, .24)
+      .to(".hero-notes", { opacity: 0, y: -18, ease: "none" }, .2)
+      .to(".scroll-cue", { y: 32, opacity: 0, ease: "none" }, .25);
+  } else {
+    const mobileHeroElements = [".hero-media", ".hero-copy", ".hero-card", ".preview-card", ".hero-notes", ".scroll-cue"];
+    let mobileHeroFrame;
+    const updateMobileHero = () => {
+      const progress = Math.min(1, Math.max(0, scrollY / (innerHeight * .62)));
+      gsap.set(".hero-media", { scale: 1 + progress * .08, yPercent: progress * -3 });
+      gsap.set(mobileHeroElements.slice(1), { y: progress * -18, opacity: 1 - progress });
+    };
+    const requestMobileHeroUpdate = () => {
+      cancelAnimationFrame(mobileHeroFrame);
+      mobileHeroFrame = requestAnimationFrame(updateMobileHero);
+    };
+    addEventListener("scroll", requestMobileHeroUpdate, { passive: true });
+    addEventListener("resize", requestMobileHeroUpdate, { passive: true });
+    updateMobileHero();
+  }
   if (desktop.matches) {
     const revealTl = gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top top", end: "bottom bottom", scrub: .8 } });
-    revealTl.fromTo(".webgl-wrap", { scale: .5, rotation: -8 }, { scale: 1.08, rotation: 7, ease: "none" }, 0)
+    revealTl.fromTo(".webgl-wrap", { xPercent: -50, yPercent: -50, scale: .5, rotation: -8 }, { xPercent: -50, yPercent: -50, scale: 1.08, rotation: 7, ease: "none" }, 0)
       .from(".reveal-left", { x: -70, opacity: 0 }, .08).from(".reveal-right", { x: 70, opacity: 0 }, .3)
       .from(".tech-label", { scaleX: 0, opacity: 0, stagger: .15, transformOrigin: "left" }, .45)
       .to(".orbit-a", { rotation: 90, ease: "none" }, 0).to(".orbit-b", { rotation: -70, ease: "none" }, 0);
@@ -127,7 +139,7 @@ function initMotion() {
       const copy = section.querySelector(".feature-copy");
       const extras = section.querySelectorAll(".feature-equation,.measure-line,.material-chips,.heat-rings");
       gsap.timeline({ scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: .9 } })
-        .fromTo(media, { scale: 1.16, xPercent: index === 1 ? -4 : 4 }, { scale: 1.01, xPercent: index === 1 ? 4 : -3, ease: "none" }, 0)
+        .fromTo(media, { scale: 1.16, xPercent: 0 }, { scale: 1.01, xPercent: 0, ease: "none" }, 0)
         .from(copy, { opacity: 0, y: 55 }, .08).to(copy, { y: -22, ease: "none" }, .5)
         .from(extras, { opacity: 0, y: 20, stagger: .08 }, .3);
     });
