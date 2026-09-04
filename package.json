@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 4173",
     "build": "vite build",
     "qa": "node scripts/qa.mjs v2-manual && node scripts/smoke.mjs",
+    "qa:mobile-motion": "node scripts/mobile-motion.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "start": "npm run dev"
   },

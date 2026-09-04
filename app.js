@@ -4,6 +4,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const compactViewport = matchMedia("(max-width: 767px)").matches;
 const loader = document.querySelector("#loader");
@@ -146,12 +147,14 @@ function initMotion() {
 
   motion.add("(prefers-reduced-motion: reduce)", () => {
     document.documentElement.classList.add("reduced-motion");
+    document.documentElement.dataset.motionMode = "reduced";
     gsap.set(".quotes blockquote", { clearProps: "transform,opacity" });
     setActiveQuote(0);
   });
 
   motion.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
     document.documentElement.classList.remove("reduced-motion");
+    document.documentElement.dataset.motionMode = "desktop";
     gsap.timeline({ defaults: { ease: "power3.out" } })
       .from(".hero h1", { yPercent: -18, opacity: 0, duration: .7 })
       .from([".hero-tagline", ".hero-notes", ".hero-copy", ".hero-card", ".preview-card", ".scroll-cue"], { y: 16, opacity: 0, stagger: .05, duration: .45 }, "-=.45");
@@ -224,6 +227,7 @@ function initMotion() {
 
   motion.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
     document.documentElement.classList.remove("reduced-motion");
+    document.documentElement.dataset.motionMode = "mobile";
     gsap.timeline({ defaults: { ease: "power3.out" } })
       .from(".hero h1", { yPercent: -12, opacity: 0, duration: .55 })
       .from([".hero-tagline", ".hero-notes", ".hero-copy", ".hero-card", ".preview-card", ".scroll-cue"], { y: 14, opacity: 0, stagger: .04, duration: .36 }, "-=.32");
@@ -233,43 +237,63 @@ function initMotion() {
       .to(".hero-vignette", { opacity: .52, ease: "none" }, 0)
       .to(".hero h1", { y: -10, rotation: -.8, ease: "none" }, 0);
 
-    gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top 82%", toggleActions: "play none none reverse" } })
-      .fromTo(".webgl-wrap", { scale: .94, rotation: 4, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .72, ease: "power3.out" })
-      .from([".reveal-left", ".reveal-right"], { opacity: 0, y: 18, stagger: .12, duration: .42 }, "-=.42")
-      .from(".tech-label", { opacity: 0, y: 10, stagger: .12, duration: .35 }, "-=.22");
+    gsap.timeline({ scrollTrigger: { trigger: "#reveal", start: "top 92%", end: "top 24%", scrub: .35, invalidateOnRefresh: true } })
+      .fromTo(".webgl-wrap", { scale: .88, rotation: 7, opacity: .15 }, { scale: 1, rotation: 0, opacity: 1, ease: "none" }, 0)
+      .fromTo([".reveal-left", ".reveal-right"], { opacity: 0, y: 28 }, { opacity: 1, y: 0, stagger: .12, ease: "none" }, .12)
+      .fromTo(".tech-label", { opacity: 0, y: 14, scaleX: .3 }, { opacity: 1, y: 0, scaleX: 1, transformOrigin: "left", stagger: .12, ease: "none" }, .32);
 
-    gsap.timeline({ scrollTrigger: { trigger: "#lift", start: "top 78%", toggleActions: "play none none reverse" } })
-      .from(".lift .feature-copy", { opacity: 0, y: 22, duration: .5 })
-      .fromTo(".lift .feature-media", { y: 14 }, { y: -7, duration: .72, ease: "power2.out" }, 0)
-      .from([".lift .measure-line", ".lift .feature-equation"], { opacity: 0, scaleX: .35, transformOrigin: "left", stagger: .1, duration: .38 }, "-=.36");
+    gsap.timeline({ scrollTrigger: { trigger: "#lift", start: "top 92%", end: "top 24%", scrub: .35, invalidateOnRefresh: true } })
+      .fromTo(".lift .feature-media", { y: 24 }, { y: -12, ease: "none" }, 0)
+      .fromTo(".lift .feature-copy", { opacity: 0, y: 30 }, { opacity: 1, y: 0, ease: "none" }, .08)
+      .fromTo(".lift .measure-line", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, transformOrigin: "left", ease: "none" }, .3)
+      .fromTo(".lift .feature-equation", { opacity: 0, y: 12 }, { opacity: 1, y: 0, ease: "none" }, .42);
 
-    gsap.timeline({ scrollTrigger: { trigger: "#grip", start: "top 78%", toggleActions: "play none none reverse" } })
-      .from(".grip .feature-copy", { opacity: 0, y: 22, duration: .5 })
-      .from(".grip .material-chips span", { opacity: 0, y: 10, stagger: .15, duration: .34 }, "-=.2")
-      .to(".grip .material-chips span", { backgroundColor: "rgba(220,80,0,.34)", borderColor: "rgba(255,237,215,.7)", stagger: .24, duration: .28 }, "-=.55");
+    gsap.timeline({ scrollTrigger: { trigger: "#grip", start: "top 92%", end: "top 24%", scrub: .35, invalidateOnRefresh: true } })
+      .fromTo(".grip .feature-copy", { opacity: 0, y: 30 }, { opacity: 1, y: 0, ease: "none" }, 0)
+      .fromTo(".grip .material-chips span", { opacity: .18, y: 14, backgroundColor: "rgba(16,9,4,.5)" }, { opacity: 1, y: 0, backgroundColor: "rgba(220,80,0,.42)", borderColor: "rgba(255,237,215,.82)", stagger: .15, ease: "none" }, .2);
 
     const thermalIndicator = document.querySelector(".thermal .feature-equation b");
-    gsap.timeline({ scrollTrigger: { trigger: "#thermal", start: "top 78%", toggleActions: "play none none reverse" } })
-      .from(".thermal .feature-copy", { opacity: 0, y: 22, duration: .5 })
-      .fromTo(".thermal .heat-rings i", { scale: .28, opacity: 0 }, { scale: 1, opacity: .8, stagger: .13, duration: .65, ease: "power2.out" }, "-=.2")
-      .from(".thermal .feature-equation", { opacity: 0, y: 10, duration: .35 }, "-=.35")
-      .from(".thermal .feature-equation b", { textShadow: "0 0 0 transparent", color: "#ffedd7", duration: .3 }, "<")
-      .call(() => { if (thermalIndicator) thermalIndicator.textContent = "0.32 W"; }, undefined, "-=.5")
-      .to(".thermal .feature-equation b", { color: "#dc5000", duration: .28 }, "<")
-      .call(() => { if (thermalIndicator) thermalIndicator.textContent = "0.00 W"; }, undefined, "+=.28");
+    const thermalTl = gsap.timeline({
+      scrollTrigger: { trigger: "#thermal", start: "top 92%", end: "top 24%", scrub: .35, invalidateOnRefresh: true },
+      onUpdate() {
+        if (thermalIndicator) thermalIndicator.textContent = `${(.32 * (1 - this.progress())).toFixed(2)} W`;
+      }
+    });
+    thermalTl
+      .fromTo(".thermal .feature-copy", { opacity: 0, y: 30 }, { opacity: 1, y: 0, ease: "none" }, 0)
+      .fromTo(".thermal .heat-rings i", { scale: .2, opacity: 0 }, { scale: 1, opacity: .82, stagger: .12, ease: "none" }, .1)
+      .fromTo(".thermal .feature-equation", { opacity: 0, y: 12 }, { opacity: 1, y: 0, ease: "none" }, .32)
+      .to(".thermal .feature-equation b", { color: "#dc5000", ease: "none" }, .42);
 
     gsap.utils.toArray(".gallery-card").forEach((card) => {
       const image = card.querySelector("img");
       const caption = card.querySelector("figcaption");
-      gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%", toggleActions: "play none none reverse" } })
-        .from(card, { opacity: 0, y: 20, duration: .45 })
-        .from(image, { scale: 1.06, duration: .65, ease: "power2.out" }, 0)
-        .from(caption, { opacity: 0, y: 10, duration: .32 }, "-=.28");
+      gsap.timeline({ scrollTrigger: { trigger: card, start: "top 96%", end: "top 48%", scrub: .3, invalidateOnRefresh: true } })
+        .fromTo(card, { opacity: .08, y: 34 }, { opacity: 1, y: 0, ease: "none" }, 0)
+        .fromTo(image, { scale: 1.09 }, { scale: 1, ease: "none" }, 0)
+        .fromTo(caption, { opacity: 0, y: 14 }, { opacity: 1, y: 0, ease: "none" }, .35);
     });
-    gsap.from(".testimonials-stage > :not(.quotes):not(.quote-dots)", { opacity: 0, y: 16, stagger: .07, duration: .45, scrollTrigger: { trigger: "#testimonials", start: "top 82%", toggleActions: "play none none reverse" } });
-    gsap.from(".model-grid article", { opacity: 0, y: 22, stagger: .1, duration: .42, scrollTrigger: { trigger: ".model-grid", start: "top 88%", toggleActions: "play none none reverse" } });
-    gsap.from(".finale-copy > *", { opacity: 0, y: 18, stagger: .08, duration: .42, scrollTrigger: { trigger: "#studio", start: "top 78%", toggleActions: "play none none reverse" } });
+    gsap.fromTo(".testimonials-stage > :not(.quotes):not(.quote-dots)", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: .08, ease: "none", scrollTrigger: { trigger: "#testimonials", start: "top 92%", end: "top 35%", scrub: .3, invalidateOnRefresh: true } });
+    gsap.fromTo(".model-grid article", { opacity: .08, y: 32 }, { opacity: 1, y: 0, stagger: .1, ease: "none", scrollTrigger: { trigger: ".model-grid", start: "top 94%", end: "top 42%", scrub: .3, invalidateOnRefresh: true } });
+    gsap.fromTo(".finale-copy > *", { opacity: 0, y: 28 }, { opacity: 1, y: 0, stagger: .08, ease: "none", scrollTrigger: { trigger: "#studio", start: "top 92%", end: "top 32%", scrub: .3, invalidateOnRefresh: true } });
   });
-  document.fonts.ready.then(() => ScrollTrigger.refresh());
-  addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+  let refreshFrame;
+  const refreshMotion = () => {
+    cancelAnimationFrame(refreshFrame);
+    refreshFrame = requestAnimationFrame(() => ScrollTrigger.refresh());
+  };
+  let viewportWidth = innerWidth;
+  const refreshOnWidthChange = () => {
+    if (Math.abs(innerWidth - viewportWidth) < 2) return;
+    viewportWidth = innerWidth;
+    refreshMotion();
+  };
+  document.fonts.ready.then(refreshMotion);
+  addEventListener("load", refreshMotion, { once: true });
+  addEventListener("pageshow", refreshMotion);
+  addEventListener("orientationchange", refreshMotion);
+  window.visualViewport?.addEventListener("resize", refreshOnWidthChange, { passive: true });
+  document.querySelectorAll("img[loading='lazy']").forEach((image) => {
+    if (!image.complete) image.addEventListener("load", refreshMotion, { once: true });
+  });
 }
