@@ -5,15 +5,18 @@ const urls = targets.length ? targets : ["http://127.0.0.1:4173/"];
 const browser = await chromium.launch({ headless: true });
 const report = [];
 
-const sceneSpecs = [
-  ["reveal", ".webgl-wrap", ".webgl-wrap"],
-  ["lift", ".lift .feature-copy", ".lift .feature-copy"],
-  ["grip", ".grip .material-chips", ".grip .material-chips span:first-child"],
-  ["thermal", ".thermal .heat-rings", ".thermal .heat-rings i:first-child"],
+const pinnedSceneSpecs = [
+  ["reveal", "#reveal", ".reveal-stage", ".webgl-wrap"],
+  ["lift", "#lift", ".lift .feature-stage", ".lift .feature-copy"],
+  ["grip", "#grip", ".grip .feature-stage", ".grip .material-chips span:first-child"],
+  ["thermal", "#thermal", ".thermal .feature-stage", ".thermal .heat-rings i:first-child"],
+  ["studio", "#studio", ".finale-stage", ".finale-copy > h2"],
+];
+
+const entrySceneSpecs = [
   ["gallery", ".gallery-card:first-child", ".gallery-card:first-child"],
   ["testimonials", ".testimonials-stage > h2", ".testimonials-stage > h2"],
   ["comparison", ".model-grid", ".model-grid article:first-child"],
-  ["studio", ".finale-copy", ".finale-copy > h2"],
 ];
 
 const readStyle = async (page, selector) => page.locator(selector).evaluate((element) => {
@@ -63,12 +66,47 @@ for (const url of urls) {
   await page.evaluate(() => scrollTo(0, innerHeight * .45));
   await page.waitForTimeout(350);
   const heroAfter = await readStyle(page, ".hero-media");
+  const heroPinnedPosition = await readPosition(page, "#hero");
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(650);
   const heroReversed = await readStyle(page, ".hero-media");
   const scenes = [];
 
-  for (const [name, sectionSelector, targetSelector] of sceneSpecs) {
+  for (const [name, sectionSelector, stageSelector, targetSelector] of pinnedSceneSpecs) {
+    const sectionTop = await page.locator(sectionSelector).evaluate((section) => section.getBoundingClientRect().top + scrollY);
+    await page.evaluate((top) => scrollTo(0, top - innerHeight * .12), sectionTop);
+    await page.waitForTimeout(450);
+    const before = await readStyle(page, targetSelector);
+    const beforePosition = await readPosition(page, sectionSelector);
+    await page.evaluate((top) => scrollTo(0, top - 8), sectionTop);
+    await page.waitForTimeout(350);
+    const early = await readStyle(page, targetSelector);
+    const earlyPosition = await readPosition(page, sectionSelector);
+    await page.evaluate((top) => scrollTo(0, top + innerHeight * .42), sectionTop);
+    await page.waitForTimeout(500);
+    const after = await readStyle(page, targetSelector);
+    const afterPosition = await readPosition(page, stageSelector);
+    await page.evaluate((top) => scrollTo(0, top - 8), sectionTop);
+    await page.waitForTimeout(450);
+    const reversed = await readStyle(page, targetSelector);
+    scenes.push({
+      name,
+      mode: "pinned",
+      waitsForStart: JSON.stringify(before) === JSON.stringify(early),
+      pinned: Math.abs(afterPosition.top) <= 2,
+      changed: JSON.stringify(before) !== JSON.stringify(after),
+      reversed: JSON.stringify(after) !== JSON.stringify(reversed),
+      before,
+      beforePosition,
+      early,
+      earlyPosition,
+      after,
+      afterPosition,
+      reversedStyle: reversed,
+    });
+  }
+
+  for (const [name, sectionSelector, targetSelector] of entrySceneSpecs) {
     await page.evaluate((selector) => {
       const section = document.querySelector(selector);
       const top = section.getBoundingClientRect().top + scrollY;
@@ -102,7 +140,8 @@ for (const url of urls) {
     const reversed = await readStyle(page, targetSelector);
     scenes.push({
       name,
-      waitsForEntry: JSON.stringify(before) === JSON.stringify(early),
+      mode: "entry",
+      waitsForStart: JSON.stringify(before) === JSON.stringify(early),
       changed: JSON.stringify(before) !== JSON.stringify(after),
       reversed: JSON.stringify(after) !== JSON.stringify(reversed),
       before,
@@ -119,6 +158,7 @@ for (const url of urls) {
     url,
     environment,
     hero: {
+      pinned: Math.abs(heroPinnedPosition.top) <= 2,
       changed: JSON.stringify(heroBefore) !== JSON.stringify(heroAfter),
       reversed: JSON.stringify(heroAfter) !== JSON.stringify(heroReversed),
       before: heroBefore,
@@ -135,6 +175,6 @@ for (const url of urls) {
 await browser.close();
 console.log(JSON.stringify(report, null, 2));
 
-if (report.some((target) => target.errors.length || !target.hero.changed || !target.hero.reversed || target.scenes.some((scene) => !scene.waitsForEntry || !scene.changed || !scene.reversed))) {
+if (report.some((target) => target.errors.length || !target.hero.pinned || !target.hero.changed || !target.hero.reversed || target.scenes.some((scene) => !scene.waitsForStart || !scene.changed || !scene.reversed || (scene.mode === "pinned" && !scene.pinned)))) {
   process.exitCode = 1;
 }
