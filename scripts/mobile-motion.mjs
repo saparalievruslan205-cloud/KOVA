@@ -6,19 +6,33 @@ const browser = await chromium.launch({ headless: true });
 const report = [];
 
 const sceneSpecs = [
-  ["reveal", "#reveal", ".webgl-wrap"],
-  ["lift", "#lift", ".lift .feature-media"],
-  ["grip", "#grip", ".grip .material-chips span:first-child"],
-  ["thermal", "#thermal", ".thermal .heat-rings i:first-child"],
+  ["reveal", ".webgl-wrap", ".webgl-wrap"],
+  ["lift", ".lift .feature-copy", ".lift .feature-copy"],
+  ["grip", ".grip .material-chips", ".grip .material-chips span:first-child"],
+  ["thermal", ".thermal .heat-rings", ".thermal .heat-rings i:first-child"],
   ["gallery", ".gallery-card:first-child", ".gallery-card:first-child"],
-  ["testimonials", "#testimonials", ".testimonials-stage > h2"],
+  ["testimonials", ".testimonials-stage > h2", ".testimonials-stage > h2"],
   ["comparison", ".model-grid", ".model-grid article:first-child"],
-  ["studio", "#studio", ".finale-copy > h2"],
+  ["studio", ".finale-copy", ".finale-copy > h2"],
 ];
 
 const readStyle = async (page, selector) => page.locator(selector).evaluate((element) => {
   const style = getComputedStyle(element);
-  return { opacity: style.opacity, transform: style.transform };
+  const matrix = style.transform === "none" ? new DOMMatrix() : new DOMMatrix(style.transform);
+  return {
+    opacity: Number(Number(style.opacity).toFixed(3)),
+    transform: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].map((value) => Number(value.toFixed(3)))
+  };
+});
+
+const readPosition = async (page, selector) => page.locator(selector).evaluate((element) => {
+  const rect = element.getBoundingClientRect();
+  return {
+    top: Number(rect.top.toFixed(1)),
+    bottom: Number(rect.bottom.toFixed(1)),
+    viewportHeight: innerHeight,
+    scrollY: Number(scrollY.toFixed(1))
+  };
 });
 
 for (const url of urls) {
@@ -62,6 +76,15 @@ for (const url of urls) {
     }, sectionSelector);
     await page.waitForTimeout(650);
     const before = await readStyle(page, targetSelector);
+    const beforePosition = await readPosition(page, sectionSelector);
+    await page.evaluate((selector) => {
+      const section = document.querySelector(selector);
+      const top = section.getBoundingClientRect().top + scrollY;
+      scrollTo(0, top - innerHeight * .93);
+    }, sectionSelector);
+    await page.waitForTimeout(350);
+    const early = await readStyle(page, targetSelector);
+    const earlyPosition = await readPosition(page, sectionSelector);
     await page.evaluate((selector) => {
       const section = document.querySelector(selector);
       const top = section.getBoundingClientRect().top + scrollY;
@@ -69,6 +92,7 @@ for (const url of urls) {
     }, sectionSelector);
     await page.waitForTimeout(850);
     const after = await readStyle(page, targetSelector);
+    const afterPosition = await readPosition(page, sectionSelector);
     await page.evaluate((selector) => {
       const section = document.querySelector(selector);
       const top = section.getBoundingClientRect().top + scrollY;
@@ -78,10 +102,15 @@ for (const url of urls) {
     const reversed = await readStyle(page, targetSelector);
     scenes.push({
       name,
+      waitsForEntry: JSON.stringify(before) === JSON.stringify(early),
       changed: JSON.stringify(before) !== JSON.stringify(after),
       reversed: JSON.stringify(after) !== JSON.stringify(reversed),
       before,
+      beforePosition,
+      early,
+      earlyPosition,
       after,
+      afterPosition,
       reversedStyle: reversed,
     });
   }
@@ -106,6 +135,6 @@ for (const url of urls) {
 await browser.close();
 console.log(JSON.stringify(report, null, 2));
 
-if (report.some((target) => target.errors.length || !target.hero.changed || !target.hero.reversed || target.scenes.some((scene) => !scene.changed || !scene.reversed))) {
+if (report.some((target) => target.errors.length || !target.hero.changed || !target.hero.reversed || target.scenes.some((scene) => !scene.waitsForEntry || !scene.changed || !scene.reversed))) {
   process.exitCode = 1;
 }
