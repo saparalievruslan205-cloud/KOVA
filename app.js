@@ -10,14 +10,24 @@ const compactViewport = matchMedia("(max-width: 767px)").matches;
 const loader = document.querySelector("#loader");
 const loaderBar = document.querySelector("#loader-bar");
 const loaderValue = document.querySelector("#loader-value");
+const heroAssetUrl = new URL("./assets/v2/hero.webp", import.meta.url).href;
+const revealAssetUrl = new URL("./assets/v2/kova-reveal-v2.webp", import.meta.url).href;
+const liftAssetUrl = new URL("./assets/v2/lift.webp", import.meta.url).href;
 const desktopAssetUrls = [
-  "/assets/v2/hero.webp", "/assets/v2/kova-master.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp",
-  "/assets/v2/grip.webp", "/assets/v2/thermal.webp", "/assets/v2/hand.webp",
-  "/assets/v2/pear.webp", "/assets/v2/stage.webp", "/assets/v2/crown.webp",
-  "/assets/v2/final.webp"
+  heroAssetUrl,
+  new URL("./assets/v2/kova-master.webp", import.meta.url).href,
+  revealAssetUrl,
+  liftAssetUrl,
+  new URL("./assets/v2/grip.webp", import.meta.url).href,
+  new URL("./assets/v2/thermal.webp", import.meta.url).href,
+  new URL("./assets/v2/hand.webp", import.meta.url).href,
+  new URL("./assets/v2/pear.webp", import.meta.url).href,
+  new URL("./assets/v2/stage.webp", import.meta.url).href,
+  new URL("./assets/v2/crown.webp", import.meta.url).href,
+  new URL("./assets/v2/final.webp", import.meta.url).href
 ];
 const assetUrls = compactViewport
-  ? ["/assets/v2/hero.webp", "/assets/v2/kova-reveal-v2.webp", "/assets/v2/lift.webp"]
+  ? [heroAssetUrl, revealAssetUrl, liftAssetUrl]
   : desktopAssetUrls;
 
 let loaded = 0;
@@ -35,7 +45,8 @@ const loadImage = (url) => new Promise((resolve) => {
 const loadModel = async () => {
   const finish = () => { loaded += 1; updateProgress(); };
   try {
-    await fetch("/assets/models/kova-base.obj").then((response) => response.text());
+    const modelUrl = new URL("./assets/models/kova-base.obj", import.meta.url).href;
+    await fetch(modelUrl).then((response) => response.text());
   } catch {}
   finish();
 };
